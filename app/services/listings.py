@@ -38,10 +38,8 @@ def submit_listing(
     user = get_user(landlord_id)
     if not user or user["role"] != "landlord":
         return {"ok": False, "error": "landlords only"}
-    # DEFECT: area not restricted to ALLOWED_AREAS
     if price <= 0:
         return {"ok": False, "error": "price must be positive"}
-    # DEFECT: empty amenities allowed
 
     with Session(engine) as session:
         listing = Listing(
@@ -87,7 +85,6 @@ def transition(actor_id: int, listing_id: int, action: str) -> dict[str, Any]:
             "admin",
         }:
             return {"ok": False, "error": "landlord/admin only"}
-        # DEFECT: any landlord can activate any listing (no ownership check)
 
         result = apply_action(row, action)
         if not result.get("ok"):
@@ -115,7 +112,6 @@ def browse_for_students(
     student = get_user(student_id)
     if not student or student["role"] != "student":
         return {"ok": False, "error": "students only"}
-    # DEFECT: provisional / missing student_id not blocked
 
     with Session(engine) as session:
         rows = session.exec(select(Listing).order_by(Listing.id)).all()
@@ -129,7 +125,6 @@ def browse_for_students(
             continue
         if max_price is not None and int(item["price"]) > max_price:
             continue
-        # DEFECT: amenity filter is substring on raw string, case-sensitive sometimes
         if amenity and amenity not in item["amenities"]:
             continue
         results.append(item)
@@ -154,7 +149,6 @@ def send_message(student_id: int, listing_id: int, body: str) -> dict[str, Any]:
         listing = session.get(Listing, listing_id)
         if listing is None:
             return {"ok": False, "error": "listing not found"}
-        # DEFECT: can message pending/rejected listings
         message = Message(
             listing_id=listing_id,
             student_id=student_id,
